@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinPulse — Corporate Financial Analytics Dashboard | FEDP Assignment 2</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Persistent Institutional Top Bar -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+            <rect x="2" y="2" width="28" height="28" rx="8" fill="url(#brandGrad)"/>
+            <path d="M8 21L13.5 15L17.5 18.5L24 10.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="24" cy="10.5" r="2.2" fill="#34d399"/>
+            <defs>
+              <linearGradient id="brandGrad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0f172a"/>
+                <stop offset="1" stop-color="#1e40af"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>FinPulse <span class="badge-course">FEDP Assignment 2</span></h1>
+          <p>Business Financials Dashboard &mdash; Cost of Capital, Capital Budgeting &amp; Working Capital</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="control-group">
+          <label for="presetSelect" class="sr-only">Load Scenario Preset</label>
+          <select id="presetSelect" class="header-select" title="Switch test scenario or load faculty sandbox">
+            <option value="fedp_standard">Preset: Standard FEDP Case</option>
+            <option value="indian_sme">Preset: Indian SME Venture (SuryaEco)</option>
+            <option value="stress_reject">Preset: Stress Test (Reject / High Risk)</option>
+            <option value="live_demo_classify">Preset: Faculty Live-Test Sandbox</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="currencySelect" class="sr-only">Currency</label>
+          <select id="currencySelect" class="header-select header-select-sm" title="Display Currency">
+            <option value="INR">₹ INR</option>
+            <option value="USD">$ USD</option>
+            <option value="EUR">€ EUR</option>
+          </select>
+        </div>
+
+        <button id="themeToggleBtn" class="btn-icon" type="button" title="Toggle Light / Dark Mode" aria-label="Toggle Theme">
+          <svg id="themeIconSun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" class="hidden">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>
+          </svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+
+        <button id="printReportBtn" class="btn btn-outline-light" type="button" title="Print or Save Dashboard as PDF">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+          </svg>
+          <span>Print / PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Tab Navigation -->
+    <nav class="tab-nav" role="tablist" aria-label="Financial Dashboard Modules">
+      <div class="tab-nav-inner">
+        <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-wacc" id="tab-wacc" data-tab="wacc" type="button">
+          <span class="tab-num">Tab 1</span>
+          <span class="tab-title">Cost of Capital (WACC)</span>
+          <span class="tab-pill" id="tabPillWacc">--</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-cb" id="tab-cb" data-tab="cb" type="button">
+          <span class="tab-num">Tab 2</span>
+          <span class="tab-title">Capital Budgeting</span>
+          <span class="tab-pill" id="tabPillCb">--</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-wc" id="tab-wc" data-tab="wc" type="button">
+          <span class="tab-num">Tab 3</span>
+          <span class="tab-title">Working Capital Estimation</span>
+          <span class="tab-pill" id="tabPillWc">--</span>
+        </button>
+        <button class="tab-btn tab-btn-summary" role="tab" aria-selected="false" aria-controls="panel-summary" id="tab-summary" data-tab="summary" type="button">
+          <span class="tab-num">Overview</span>
+          <span class="tab-title">Summary, ESG &amp; Viva</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="main-container">
+    <!-- Scenario subtitle banner -->
+    <div class="scenario-strip" id="scenarioStrip">
+      <div class="scenario-strip-left">
+        <span class="scenario-dot"></span>
+        <span id="scenarioSubtitle">Balanced ₹1 Cr capital structure &amp; clean daily operating numbers for instant manual cross-check</span>
+      </div>
+      <div class="scenario-strip-right">
+        <button type="button" id="resetCurrentPresetBtn" class="btn-link">Reset Scenario</button>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: ESTIMATION OF COST OF CAPITAL (WACC)                         -->
+    <!-- =================================================================== -->
+    <section id="panel-wacc" class="tab-panel active" role="tabpanel" aria-labelledby="tab-wacc">
+      <div class="module-header">
+        <div>
+          <h2>Tab 1: Estimation of Cost of Capital (WACC)</h2>
+          <p>Select sources of capital, classify each accurately as <strong>Equity</strong>, <strong>Preference</strong>, or <strong>Debt</strong>, enter instrument parameters, and compute Weighted Average Cost of Capital.</p>
+        </div>
+        <div class="module-actions">
+          <button type="button" id="syncWaccToCbBtn" class="btn btn-primary">
+            <span>Use WACC in Tab 2</span>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Global WACC Settings & Add Source Bar -->
+      <div class="card toolbar-card">
+        <div class="toolbar-grid">
+          <div class="field-inline">
+            <label for="waccTaxRate">Corporate Tax Rate (T %)</label>
+            <div class="input-with-suffix">
+              <input type="number" id="waccTaxRate" step="0.01" min="0" max="99.9" value="30" />
+              <span class="suffix">%</span>
+            </div>
+          </div>
+
+          <div class="field-inline">
+            <label>Weighting Basis</label>
+            <div class="segmented-control" role="group" aria-label="Weighting Basis">
+              <button type="button" class="seg-btn active" data-weight-basis="book">Book Value</button>
+              <button type="button" class="seg-btn" data-weight-basis="market">Market Value</button>
+            </div>
+          </div>
+
+          <div class="field-inline field-grow">
+            <label for="addSourceTypeSelect">Add Capital Source from Course Catalog</label>
+            <div class="add-source-row">
+              <select id="addSourceTypeSelect" class="form-select">
+                <optgroup label="Equity Capital">
+                  <option value="equity_ddm">Equity Shares (Dividend Growth / DDM)</option>
+                  <option value="equity_capm">Equity Shares (CAPM Model)</option>
+                  <option value="equity_ep">Equity Shares (Earnings Yield / E-P)</option>
+                  <option value="retained_earnings">Retained Earnings (Internal Equity)</option>
+                </optgroup>
+                <optgroup label="Preference Capital">
+                  <option value="pref_irredeemable">Irredeemable Preference Shares</option>
+                  <option value="pref_redeemable">Redeemable Preference Shares</option>
+                </optgroup>
+                <optgroup label="Debt Capital">
+                  <option value="debt_irredeemable">Irredeemable Debentures / Bonds</option>
+                  <option value="debt_redeemable">Redeemable Debentures / Bonds</option>
+                  <option value="debt_term_loan">Bank Term Loan / Institutional Debt</option>
+                </optgroup>
+              </select>
+              <button type="button" id="addSourceBtn" class="btn btn-secondary">+ Add Source</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="waccAlertContainer" class="alert-stack"></div>
+
+      <!-- WACC KPI Hero Strip -->
+      <div class="kpi-grid kpi-grid-4">
+        <div class="kpi-card kpi-featured">
+          <div class="kpi-label">Weighted Average Cost of Capital (WACC)</div>
+          <div class="kpi-value" id="kpiWacc">--</div>
+          <div class="kpi-sub" id="kpiWaccSub">Total Capital: --</div>
+        </div>
+        <div class="kpi-card kpi-equity">
+          <div class="kpi-label">Cost of Equity (K<sub>e</sub>)</div>
+          <div class="kpi-value" id="kpiKe">--</div>
+          <div class="kpi-sub" id="kpiKeSub">Weight: --</div>
+        </div>
+        <div class="kpi-card kpi-pref">
+          <div class="kpi-label">Cost of Preference (K<sub>p</sub>)</div>
+          <div class="kpi-value" id="kpiKp">--</div>
+          <div class="kpi-sub" id="kpiKpSub">Weight: --</div>
+        </div>
+        <div class="kpi-card kpi-debt">
+          <div class="kpi-label">After-Tax Cost of Debt (K<sub>d</sub>)</div>
+          <div class="kpi-value" id="kpiKd">--</div>
+          <div class="kpi-sub" id="kpiKdSub">Weight: --</div>
+        </div>
+      </div>
+
+      <!-- Two-Column Workspace: Sources Builder (Left) + Analytics & Table (Right) -->
+      <div class="workspace-split workspace-wacc">
+        <div class="col-inputs">
+          <div class="section-title-row">
+            <h3>Capital Sources &amp; Classification</h3>
+            <span class="hint-chip" id="waccSourceCountChip">0 sources</span>
+          </div>
+          <div id="capitalSourcesList" class="source-cards-stack"></div>
+        </div>
+
+        <div class="col-results">
+          <div class="card">
+            <div class="card-head">
+              <h3>Capital Structure Mix &amp; Leverage</h3>
+              <span class="badge-soft" id="waccDeRatioBadge">D/E: --</span>
+            </div>
+            <div id="waccDonutChart" class="chart-box"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Component Cost vs. WACC Contribution</h3>
+              <span class="badge-soft" id="waccTaxShieldBadge">Tax Shield: --</span>
+            </div>
+            <div id="waccBarsChart" class="chart-box"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>WACC Computation Schedule</h3>
+              <span class="badge-soft" id="waccBasisBadge">Book Value Weights</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Source of Capital</th>
+                    <th>Class</th>
+                    <th class="num">Amount</th>
+                    <th class="num">Weight</th>
+                    <th class="num">Pre-Tax</th>
+                    <th class="num">After-Tax</th>
+                    <th class="num">Weighted</th>
+                  </tr>
+                </thead>
+                <tbody id="waccTableBody"></tbody>
+                <tfoot id="waccTableFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <details class="card formula-drawer">
+            <summary>Formulas &amp; Step-by-Step Calculation Proof (Click to inspect for Viva)</summary>
+            <div id="waccFormulaProof" class="formula-proof-body"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: CAPITAL BUDGETING                                            -->
+    <!-- =================================================================== -->
+    <section id="panel-cb" class="tab-panel" role="tabpanel" aria-labelledby="tab-cb">
+      <div class="module-header">
+        <div>
+          <h2>Tab 2: Capital Budgeting Appraisal</h2>
+          <p>Evaluate investment feasibility using Payback Period, ARR, Discounted Payback, NPV, IRR, and Profitability Index with automated accept/reject guidance.</p>
+        </div>
+        <div class="module-actions">
+          <button type="button" id="pullWaccBtn" class="btn btn-secondary">
+            <span>Sync WACC from Tab 1 (<strong id="pullWaccPreview">--</strong>)</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="cbAlertContainer" class="alert-stack"></div>
+
+      <!-- Feasibility Recommendation Hero Banner -->
+      <div id="cbVerdictBanner" class="verdict-banner verdict-neutral">
+        <div class="verdict-icon" id="cbVerdictIcon">●</div>
+        <div class="verdict-content">
+          <div class="verdict-title" id="cbVerdictTitle">Awaiting Project Inputs</div>
+          <p class="verdict-summary" id="cbVerdictSummary">Enter initial investment, discount rate, and expected cash flows.</p>
+          <ul class="verdict-list" id="cbVerdictDetails"></ul>
+        </div>
+      </div>
+
+      <!-- 6 Core Capital Budgeting KPI Cards -->
+      <div class="kpi-grid kpi-grid-6">
+        <div class="kpi-card">
+          <div class="kpi-label">Net Present Value (NPV)</div>
+          <div class="kpi-value" id="kpiNpv">--</div>
+          <div class="kpi-sub" id="kpiNpvSub">PV Inflows: --</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Internal Rate of Return (IRR)</div>
+          <div class="kpi-value" id="kpiIrr">--</div>
+          <div class="kpi-sub" id="kpiIrrSub">MIRR: --</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Profitability Index (PI)</div>
+          <div class="kpi-value" id="kpiPi">--</div>
+          <div class="kpi-sub">Rule: Accept if &gt; 1.00x</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Payback Period (PBP)</div>
+          <div class="kpi-value" id="kpiPbp">--</div>
+          <div class="kpi-sub" id="kpiPbpSub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Discounted Payback</div>
+          <div class="kpi-value" id="kpiDpbp">--</div>
+          <div class="kpi-sub" id="kpiDpbpSub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Accounting Rate of Return</div>
+          <div class="kpi-value" id="kpiArr">--</div>
+          <div class="kpi-sub" id="kpiArrSub">Init Inv ARR: --</div>
+        </div>
+      </div>
+
+      <div class="workspace-split workspace-cb">
+        <!-- Left Inputs -->
+        <div class="col-inputs">
+          <div class="card">
+            <div class="card-head">
+              <h3>Project Parameters</h3>
+            </div>
+            <div class="form-stack">
+              <div class="field">
+                <label for="cbProjectName">Project / Investment Title</label>
+                <input type="text" id="cbProjectName" class="form-input" placeholder="e.g., New Automated Plant" />
+              </div>
+
+              <div class="field-row-2">
+                <div class="field">
+                  <label for="cbInitialInvestment">Initial Investment (I<sub>0</sub>)</label>
+                  <div class="input-with-prefix">
+                    <span class="prefix currency-sym">₹</span>
+                    <input type="number" id="cbInitialInvestment" step="1000" min="1" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="cbDiscountRate">Discount Rate / Hurdle (r %)</label>
+                  <div class="input-with-suffix">
+                    <input type="number" id="cbDiscountRate" step="0.01" min="0" max="100" />
+                    <span class="suffix">%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="label-split">
+                  <label for="cbProjectLife">Project Life (Years)</label>
+                  <strong id="cbProjectLifeLabel">5 Years</strong>
+                </div>
+                <div class="range-number-row">
+                  <input type="range" id="cbProjectLifeRange" min="1" max="15" value="5" />
+                  <input type="number" id="cbProjectLife" class="form-input form-input-xs" min="1" max="20" value="5" />
+                </div>
+              </div>
+
+              <div class="field-row-2">
+                <div class="field">
+                  <label for="cbSalvageValue">Salvage Value at Year N</label>
+                  <div class="input-with-prefix">
+                    <span class="prefix currency-sym">₹</span>
+                    <input type="number" id="cbSalvageValue" step="1000" min="0" value="0" />
+                  </div>
+                </div>
+                <div class="field field-checkbox-wrap">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="cbIncludeSalvage" checked />
+                    <span>Add Salvage to Year N Cash Flow</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="field-row-2">
+                <div class="field">
+                  <label for="cbMaxPayback">Max Payback Cutoff (Yrs)</label>
+                  <input type="number" id="cbMaxPayback" class="form-input" step="0.1" min="0.1" placeholder="Optional" />
+                </div>
+                <div class="field">
+                  <label for="cbMinArr">Min Required ARR (%)</label>
+                  <div class="input-with-suffix">
+                    <input type="number" id="cbMinArr" step="0.1" min="0" placeholder="Optional" />
+                    <span class="suffix">%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Accounting Profit (PAT) Basis for ARR</label>
+                <div class="segmented-control" role="group" aria-label="ARR Profit Basis">
+                  <button type="button" class="seg-btn active" data-pat-mode="derived">Auto: CF &minus; SL Depr.</button>
+                  <button type="button" class="seg-btn" data-pat-mode="manual">Enter PAT Manually</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Annual Future Cash Flows</h3>
+              <span class="hint-chip">Even or Uneven</span>
+            </div>
+
+            <div class="quick-fill-bar">
+              <div class="input-with-prefix">
+                <span class="prefix currency-sym">₹</span>
+                <input type="number" id="cbUniformCfInput" placeholder="Uniform annual CF..." step="1000" />
+              </div>
+              <button type="button" id="cbApplyUniformBtn" class="btn btn-sm btn-secondary">Fill All Years</button>
+            </div>
+
+            <div id="cbCashFlowInputs" class="cf-inputs-list"></div>
+          </div>
+        </div>
+
+        <!-- Right Results -->
+        <div class="col-results">
+          <div class="charts-grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h3>NPV Profile &amp; IRR Crossover</h3>
+                <span class="badge-soft">Sensitivity</span>
+              </div>
+              <div id="cbNpvChart" class="chart-box"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>Cumulative Recovery Curve</h3>
+                <span class="badge-soft">Payback vs Discounted</span>
+              </div>
+              <div id="cbRecoveryChart" class="chart-box"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Decision Criteria Evaluation Matrix</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Appraisal Measure</th>
+                    <th class="num">Calculated Value</th>
+                    <th>Decision Rule</th>
+                    <th>Status</th>
+                    <th>Interpretation</th>
+                  </tr>
+                </thead>
+                <tbody id="cbCriteriaBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Year-by-Year Discounted Cash Flow Schedule</h3>
+              <span class="badge-soft" id="cbDeprBadge">Annual Depr: --</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Year</th>
+                    <th class="num">Operating CF</th>
+                    <th class="num">Salvage</th>
+                    <th class="num">Total CF</th>
+                    <th class="num">Cum. CF</th>
+                    <th class="num">PV Factor</th>
+                    <th class="num">Present Value</th>
+                    <th class="num">Cum. PV</th>
+                    <th class="num">Est. PAT</th>
+                  </tr>
+                </thead>
+                <tbody id="cbScheduleBody"></tbody>
+                <tfoot id="cbScheduleFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <details class="card formula-drawer">
+            <summary>Formulas &amp; Step-by-Step Calculation Proof (Click to inspect for Viva)</summary>
+            <div id="cbFormulaProof" class="formula-proof-body"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: WORKING CAPITAL ESTIMATION                                   -->
+    <!-- =================================================================== -->
+    <section id="panel-wc" class="tab-panel" role="tabpanel" aria-labelledby="tab-wc">
+      <div class="module-header">
+        <div>
+          <h2>Tab 3: Working Capital Estimation &amp; Operating Cycle</h2>
+          <p>Analyze Inventory Holding, Debtors Collection, and Creditors Payment Periods, calculate Cash Conversion Cycle &amp; Net Working Capital, and simulate cash-release strategies.</p>
+        </div>
+        <div class="module-actions">
+          <div class="segmented-control" role="group" aria-label="Days Convention">
+            <button type="button" class="seg-btn active" data-days-basis="365">365 Days/Yr</button>
+            <button type="button" class="seg-btn" data-days-basis="360">360 Days/Yr</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="wcAlertContainer" class="alert-stack"></div>
+
+      <!-- 6 Core Working Capital KPI Cards -->
+      <div class="kpi-grid kpi-grid-6">
+        <div class="kpi-card">
+          <div class="kpi-label">Inventory Holding (DIO)</div>
+          <div class="kpi-value" id="kpiDio">--</div>
+          <div class="kpi-sub" id="kpiDioSub">RM + WIP + FG</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Debtors Collection (DSO)</div>
+          <div class="kpi-value" id="kpiDso">--</div>
+          <div class="kpi-sub" id="kpiDsoSub">Turnover: --</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Creditors Payment (DPO)</div>
+          <div class="kpi-value" id="kpiDpo">--</div>
+          <div class="kpi-sub" id="kpiDpoSub">Turnover: --</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Gross Operating Cycle</div>
+          <div class="kpi-value" id="kpiGoc">--</div>
+          <div class="kpi-sub">DIO + DSO</div>
+        </div>
+        <div class="kpi-card kpi-featured">
+          <div class="kpi-label">Net Operating Cycle (CCC)</div>
+          <div class="kpi-value" id="kpiCcc">--</div>
+          <div class="kpi-sub" id="kpiCccSub">Cycles/Yr: --</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Net Working Capital</div>
+          <div class="kpi-value" id="kpiNwc">--</div>
+          <div class="kpi-sub" id="kpiNwcSub">Current Ratio: --</div>
+        </div>
+      </div>
+
+      <div class="workspace-split workspace-wc">
+        <!-- Left Inputs -->
+        <div class="col-inputs">
+          <div class="card">
+            <div class="card-head">
+              <h3>Annual Operating Flows</h3>
+            </div>
+            <div class="form-stack">
+              <div class="field">
+                <label for="wcProductionCost">Annual Production Cost / COGS</label>
+                <div class="input-with-prefix">
+                  <span class="prefix currency-sym">₹</span>
+                  <input type="number" id="wcProductionCost" step="10000" min="1" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="wcCreditSales">Annual Credit Sales</label>
+                <div class="input-with-prefix">
+                  <span class="prefix currency-sym">₹</span>
+                  <input type="number" id="wcCreditSales" step="10000" min="1" />
+                </div>
+              </div>
+
+              <details class="optional-fields">
+                <summary>Optional: Separate Raw Material Cost &amp; Credit Purchases</summary>
+                <div class="form-stack mt-sm">
+                  <div class="field">
+                    <label for="wcRmConsumed">Annual Raw Material Consumed <small>(defaults to Production Cost)</small></label>
+                    <div class="input-with-prefix">
+                      <span class="prefix currency-sym">₹</span>
+                      <input type="number" id="wcRmConsumed" step="10000" min="1" placeholder="Auto = Production Cost" />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="wcCreditPurchases">Annual Credit Purchases <small>(defaults to RM / Prod. Cost)</small></label>
+                    <div class="input-with-prefix">
+                      <span class="prefix currency-sym">₹</span>
+                      <input type="number" id="wcCreditPurchases" step="10000" min="1" placeholder="Auto = RM / Prod. Cost" />
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Short-Term Assets (Current Assets)</h3>
+            </div>
+            <div class="form-stack">
+              <div class="field">
+                <label for="wcRawMaterial">Raw Material Holding (Inventory)</label>
+                <div class="input-with-prefix">
+                  <span class="prefix currency-sym">₹</span>
+                  <input type="number" id="wcRawMaterial" step="5000" min="0" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="wcWip">Work-in-Progress (WIP) Inventory</label>
+                <div class="input-with-prefix">
+                  <span class="prefix currency-sym">₹</span>
+                  <input type="number" id="wcWip" step="5000" min="0" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="wcFinishedGoods">Finished Goods Holding (Inventory)</label>
+                <div class="input-with-prefix">
+                  <span class="prefix currency-sym">₹</span>
+                  <input type="number" id="wcFinishedGoods" step="5000" min="0" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="wcDebtors">Trade Debtors / Accounts Receivable</label>
+                <div class="input-with-prefix">
+                  <span class="prefix currency-sym">₹</span>
+                  <input type="number" id="wcDebtors" step="5000" min="0" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="wcCash">Cash &amp; Bank Balance / Other Current Assets</label>
+                <div class="input-with-prefix">
+                  <span class="prefix currency-sym">₹</span>
+                  <input type="number" id="wcCash" step="5000" min="0" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Short-Term Liabilities &amp; Safety Margin</h3>
+            </div>
+            <div class="form-stack">
+              <div class="field">
+                <label for="wcCreditors">Unpaid Suppliers (Trade Creditors / AP)</label>
+                <div class="input-with-prefix">
+                  <span class="prefix currency-sym">₹</span>
+                  <input type="number" id="wcCreditors" step="5000" min="0" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="wcOtherLiab">Outstanding Wages / Other Short-Term Liabilities</label>
+                <div class="input-with-prefix">
+                  <span class="prefix currency-sym">₹</span>
+                  <input type="number" id="wcOtherLiab" step="5000" min="0" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="wcSafetyMargin">Contingency / Safety Margin (%)</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="wcSafetyMargin" step="1" min="0" max="100" value="10" />
+                  <span class="suffix">%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Results -->
+        <div class="col-results">
+          <div class="card">
+            <div class="card-head">
+              <h3>Working Capital Operating Cycle Timeline (Cash Conversion Cycle)</h3>
+              <span class="badge-soft" id="wcCycleBadge">GOC &minus; DPO = CCC</span>
+            </div>
+            <div id="wcCycleChart" class="chart-box"></div>
+          </div>
+
+          <div class="charts-grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h3>Current Assets vs. Current Liabilities</h3>
+                <span class="badge-soft" id="wcLiquidityBadge">CR / QR</span>
+              </div>
+              <div id="wcBalanceChart" class="chart-box"></div>
+            </div>
+
+            <div class="card simulator-card">
+              <div class="card-head">
+                <h3>What-If Cash Release Simulator</h3>
+                <span class="badge-soft badge-emerald" id="wcSimSavingsBadge">Cash Freed: --</span>
+              </div>
+              <div class="sim-sliders">
+                <div class="sim-row">
+                  <div class="label-split">
+                    <label for="simInvRange">Trim Inventory Holding</label>
+                    <strong id="simInvVal">15%</strong>
+                  </div>
+                  <input type="range" id="simInvRange" min="0" max="40" value="15" />
+                </div>
+                <div class="sim-row">
+                  <div class="label-split">
+                    <label for="simDsoRange">Accelerate Debtors Collection</label>
+                    <strong id="simDsoVal">20%</strong>
+                  </div>
+                  <input type="range" id="simDsoRange" min="0" max="40" value="20" />
+                </div>
+                <div class="sim-row">
+                  <div class="label-split">
+                    <label for="simDpoRange">Extend Supplier Credit (DPO)</label>
+                    <strong id="simDpoVal">10%</strong>
+                  </div>
+                  <input type="range" id="simDpoRange" min="0" max="40" value="10" />
+                </div>
+              </div>
+              <div class="sim-result-box" id="wcSimResultBox"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Tailored Working Capital Optimization Recommendations</h3>
+              <span class="hint-chip">Data-Driven Action Plan</span>
+            </div>
+            <div id="wcSuggestionsList" class="suggestions-grid"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Working Capital Cycle &amp; Requirement Statement</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Working Capital Component / Metric</th>
+                    <th>Calculation Formula</th>
+                    <th class="num">Value</th>
+                  </tr>
+                </thead>
+                <tbody id="wcTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <details class="card formula-drawer">
+            <summary>Formulas &amp; Step-by-Step Calculation Proof (Click to inspect for Viva)</summary>
+            <div id="wcFormulaProof" class="formula-proof-body"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: EXECUTIVE SUMMARY, SUSTAINABILITY (ESG) & VIVA GUIDE         -->
+    <!-- =================================================================== -->
+    <section id="panel-summary" class="tab-panel" role="tabpanel" aria-labelledby="tab-summary">
+      <div class="module-header">
+        <div>
+          <h2>Executive Financial Summary, Sustainability &amp; Viva Reference</h2>
+          <p>Live cross-module financial health synthesis, actionable ESG/responsible business strategies, and faculty Q&amp;A defense guide.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Integrated Corporate Financial Snapshot (Live Across All 3 Tabs)</h3>
+          <span class="badge-soft" id="summaryPresetBadge">Active Scenario</span>
+        </div>
+        <div id="summarySnapshotGrid" class="kpi-grid kpi-grid-4"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Sustainability &amp; Responsible Business Practices (ESG Value Drivers)</h3>
+          <span class="badge-soft badge-emerald">Financial + ESG Alignment</span>
+        </div>
+        <div id="esgGrid" class="esg-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Faculty Presentation &amp; Viva Q&amp;A Defense Guide</h3>
+          <span class="hint-chip">Key Concepts Across All Modules</span>
+        </div>
+        <div id="vivaGuideContainer" class="viva-sections"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <span>FinPulse Corporate Financial Dashboard &mdash; Built with Vanilla HTML5, CSS3 &amp; JavaScript (100% Offline-Ready)</span>
+      <span>FEDP Assignment 2 &bull; Live Calculation &amp; Validation Engine</span>
+    </div>
+  </footer>
+
+  <!-- Scripts (Classic order for zero-CORS double-click file:// compatibility) -->
+  <script src="js/finance-engine.js"></script>
+  <script src="js/presets.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
